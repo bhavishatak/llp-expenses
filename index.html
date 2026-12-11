@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LLP Expenses">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>LLP Expense Tracker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="#" id="home-link">📒 LLP Expense Tracker</a>
+  <span class="hdr" id="hdr"></span>
+</header>
+<main>
+  <div id="flash"></div>
+
+  <!-- shown when config.js is empty -->
+  <section id="v-config" class="card narrow" hidden>
+    <h2>⚙️ Connect to Supabase</h2>
+    <p class="muted">Paste your Supabase Project URL and publishable (anon) key. These are saved on this device only. To skip this on every phone, put them in <code>config.js</code> before uploading the app.</p>
+    <form id="f-config">
+      <p><label>Project URL</label><input name="url" required placeholder="https://xxxx.supabase.co" autocapitalize="none"></p>
+      <p><label>Publishable / anon key</label><input name="key" required autocapitalize="none" autocomplete="off"></p>
+      <button type="submit" class="full">Save</button>
+    </form>
+  </section>
+
+  <section id="v-welcome" class="card narrow center" hidden>
+    <h2 style="font-size:22px">📒 LLP Expense Tracker</h2>
+    <p class="muted" style="font-size:14px">Track the LLP's expenses and bills, and download them for your CA.</p>
+    <p style="margin-top:22px"><a class="btn full" href="#login">Log in</a></p>
+    <p><a class="btn light full" href="#register">Create account</a></p>
+  </section>
+
+  <section id="v-login" class="card narrow" hidden>
+    <h2>🔒 Log in</h2>
+    <form id="f-login">
+      <p><label>Email</label><input type="email" name="email" required autocomplete="username" autocapitalize="none"></p>
+      <p><label>Password</label><input type="password" name="password" required autocomplete="current-password"></p>
+      <button type="submit" class="full">Log in</button>
+    </form>
+    <p class="muted center">New here? <a href="#register">Create account</a></p>
+  </section>
+
+  <section id="v-register" class="card narrow" hidden>
+    <h2>🆕 Create account</h2>
+    <form id="f-register">
+      <p><label>Your name</label><input name="name" required placeholder="e.g. Ekansh"></p>
+      <p><label>Email</label><input type="email" name="email" required autocomplete="username" autocapitalize="none"></p>
+      <p><label>Password (at least 8 characters)</label><input type="password" name="password" required minlength="8" autocomplete="new-password"></p>
+      <p><label>Type the password again</label><input type="password" name="password2" required minlength="8" autocomplete="new-password"></p>
+      <button type="submit" class="full">Create account</button>
+    </form>
+    <p class="muted center">Already have an account? <a href="#login">Log in</a></p>
+  </section>
+
+  <section id="v-main" hidden>
+    <div class="card">
+      <h2 id="form-title">➕ Add an expense</h2>
+      <form id="f-expense">
+        <div class="grid">
+          <div><label>Date <span class="req">*</span></label><input type="date" name="expense_date" required></div>
+          <div><label>Amount (₹, total paid) <span class="req">*</span></label><input type="number" inputmode="decimal" name="amount" step="0.01" min="0.01" required placeholder="e.g. 2500"></div>
+          <div class="wide"><label>Where / on what was it spent? <span class="req">*</span></label><input name="spent_on" required placeholder="e.g. Printer cartridges for office"></div>
+          <div><label>Vendor / Paid to</label><input name="vendor" placeholder="e.g. Amazon, Ramesh Stationers"></div>
+          <div><label>Category</label><select name="category" id="sel-category"></select></div>
+          <div><label>Payment mode</label><select name="payment_mode" id="sel-payment"></select></div>
+          <div><label>Paid by (partner)</label><input name="paid_by" list="partners" placeholder="e.g. Ekansh / LLP account"><datalist id="partners"></datalist></div>
+          <div><label>Invoice / Bill no.</label><input name="invoice_no"></div>
+          <div><label>GST included in amount (₹)</label><input type="number" inputmode="decimal" name="gst_amount" step="0.01" min="0" placeholder="optional"></div>
+          <div class="wide"><label>Notes</label><input name="notes" placeholder="optional"></div>
+          <div class="wide"><label>Proof (photo / PDF of bill or receipt)</label>
+            <div class="muted" style="margin-bottom:4px">On a phone, tapping this lets you take a photo of the bill with the camera.</div>
+            <input type="file" name="proof" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx">
+            <div id="current-proof" class="muted" style="margin-top:6px"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button type="submit" class="full" id="btn-save">Save expense</button>
+          <button type="button" class="btn light" id="btn-cancel" hidden>Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:12px">
+        <h2 style="margin:0">📋 Expenses — <span id="list-label"></span></h2>
+        <form id="f-filter" class="row">
+          <select name="fy" id="sel-fy" style="width:auto"></select>
+          <input name="q" placeholder="Search…" style="width:180px">
+          <button class="btn light small" type="submit">Go</button>
+        </form>
+      </div>
+      <div class="stats" style="margin-bottom:12px">
+        <div class="stat"><span class="muted">Total spent</span><b id="st-total">₹0.00</b></div>
+        <div class="stat"><span class="muted">Entries</span><b id="st-count">0</b></div>
+        <div class="stat"><span class="muted">Without proof</span><b id="st-missing">0</b></div>
+      </div>
+      <div id="list"></div>
+    </div>
+
+    <div class="card">
+      <h2>📥 Download Excel for the year</h2>
+      <form id="f-export" class="row">
+        <div><label>Year type</label>
+          <select name="kind"><option value="fy">Financial year (Apr–Mar)</option><option value="calendar">Calendar year (Jan–Dec)</option></select></div>
+        <div><label>Year (FY starting / calendar year)</label><select name="year" id="sel-year"></select></div>
+        <div><label>What to download</label>
+          <select name="format"><option value="zip">Excel + all proof files (ZIP) — best for your CA</option><option value="xlsx">Excel sheet only</option></select></div>
+        <div><button type="submit">Download</button></div>
+      </form>
+      <p class="muted">The Excel has 4 sheets: all expenses (with proof links and totals), totals by category, by month, and by partner.</p>
+      <p class="muted"><a href="#" id="btn-backup">Download a full backup</a> (all expenses and proofs in one ZIP). Do this once a month and keep it safe.</p>
+    </div>
+  </section>
+</main>
+<div id="busy" hidden><div><span class="spinner"></span><span id="busy-text">Working…</span></div></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/exceljs.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
